@@ -24,6 +24,14 @@
 
 普通生存附魔的等级上限因附魔而异。这两版 Java 命令接受的附魔等级是 1–255。浏览器可检查 SNBT 结构，各组件的游戏语义仍由对应版本的解析器判定。
 
+## 原版物品预览
+
+默认外观使用对应版本的 [Rendermite 原版物品图标](https://rendermite.dev/)，例如方块、装备和特殊物品的背包渲染。状态选项从 Mojang 客户端的物品模型定义生成。原版贴图由 [MCAsset Cloud](https://mcasset.cloud/) 和 [mcmeta](https://github.com/misode/mcmeta) 提供，带上下文的模型交给本地固定版本的 [MineRender](https://minerender.org/) WebGL 渲染器。
+
+附魔光效、纹饰、染色、药水颜色和耐久可随组件更新。弓的拉弦、弩的装填、鞘翅破损、盾牌格挡、钟面和其他使用姿态可在「预览状态」里切换。这个菜单只改变预览。附魔光效下拉框会直接编辑指令中的 `enchantment_glint_override` 数据组件。
+
+部分特殊模型或姿态依赖浏览器的 WebGL 2 和该版本的模型支持。不可用时显示原版背包图标。自定义资源包模型需要相应资源包。Minecraft 资产归其权利人所有。
+
 ## 本地运行
 
 安装 Node.js 20 或更新版本后运行：

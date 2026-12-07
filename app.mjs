@@ -1,3 +1,7 @@
+import { createVanillaRenderer } from './src/item-renderer.mjs';
+import { createItemIconFallback, fallbackLayers } from './src/item-icon-fallback.mjs';
+import { makeItemPreview } from './src/item-visual-state.mjs';
+import previewDefaults from './src/vanilla-preview-defaults.mjs';
 import { initialState, emptyText, generateCommand, serializeSnbt, parseSnbtTree } from './src/command.mjs';
 import {
   versions, itemsFor, enchantmentsFor, componentsFor, attributesFor,
@@ -434,58 +438,115 @@ function tooltipLine(text, classes) {
   return element('div', { className: 'tooltip-row ' + classes, textContent: text });
 }
 
-const pixelArt = {
-  sword: [
-    '............ll..', '...........lss..', '..........lssb..', '.........lssb...',
-    '........lssb....', '.......lssb.....', '...aa.lssb......', '...ahassb.......',
-    '....ahab........', '...bhabhaa......', '..bhs..aha......', '.bhs....aa......',
-    'bhs.............', 'aa..............', '................', '................'
-  ],
-  pickaxe: [
-    '...lllll........', '..lsssslll......', '..sssbbsssl.....', '.......lssb.....',
-    '.......lssb.....', '......hbsb......', '.....hbb.b......', '....hbb.........',
-    '...hbb..........', '..hbb...........', '.hbb............', 'ab..............',
-    'a...............', '................', '................', '................'
-  ],
-  armor: [
-    '................', '.lll......lll...', '.lssllllllssl...', '.lsssssbbsssl...', '.lssbssbbssbl...',
-    '.lbbsssssbbbl...', '..bblssslbbb....', '....bssssb......', '....bshhsb......', '....bsshsb......',
-    '....bsshsb......', '....bhhhhb......', '....bbbbbb......', '................', '................', '................'
-  ],
-  mace: [
-    '................', '.....lllll......', '....lssshbl.....', '....lshhsbl.....',
-    '....lsbssbl.....', '....lbssbbl.....', '.....bbbbb......', '......hhb.......',
-    '......haa.......', '......haa.......', '......haa.......', '......haa.......',
-    '......aaa.......', '......bbb.......', '................', '................'
-  ],
-  cube: [
-    '................', '......llll......', '....llssssll....', '..llssssssssll..',
-    '..blsshhhhsslb..', '..bblsssssslbb..', '..bbblsssslbbb..', '..bbbblssbbbba..',
-    '..bbbbblbbbbaa..', '..blbbbbbbbaaa..', '..bblbbbbbaaaa..', '...bblbbbaaaa...',
-    '.....bllaaa.....', '.......la.......', '................', '................'
-  ]
-};
-const pixelPalette = { l: '#b4e8d9', s: '#78b4ad', h: '#ffa571', b: '#42817a', a: '#a45f53' };
+const fallbackHost = byId('item-preview-fallback');
+const liveHost = byId('item-preview-live');
+const fallbackPreview = createItemIconFallback(fallbackHost);
+const livePreview = createVanillaRenderer(liveHost);
+const visualSelect = byId('item-preview-state');
+const glintSelect = byId('item-preview-glint');
+const visualStatus = byId('item-preview-status');
+let visualOptionsKey = '';
+let visualRequestKey = '';
+let visualTicket = 0;
 
 function renderItemIcon(item) {
-  const container = byId('item-illustration');
-  if (container.dataset.item === item) return;
-  container.dataset.item = item;
-  const icon = element('canvas', { width: 16, height: 16 });
-  const ctx = icon.getContext('2d');
-  const kind = item.includes('sword') ? 'sword'
-    : /pickaxe|_axe|shovel|_hoe/.test(item) ? 'pickaxe'
-    : /chestplate|helmet|leggings|boots|elytra|shield/.test(item) ? 'armor'
-    : item.includes('mace') ? 'mace' : 'cube';
-  for (const [y, row] of pixelArt[kind].entries()) {
-    for (const [x, char] of Array.from(row).entries()) {
-      if (!Object.hasOwn(pixelPalette, char)) continue;
-      ctx.fillStyle = pixelPalette[char];
-      ctx.fillRect(x + (kind === 'sword' || kind === 'pickaxe' ? 1 : 0), y + 1, 1, 1);
-    }
+  const existing = makeItemPreview(state.version, item, result.entries, state.count, visualSelect.value, previewDefaults);
+  const optionsKey = [state.version, existing.context.modelId, existing.options.length].join('/');
+  const selectionChanged = optionsKey !== visualOptionsKey;
+  const { options, choice, context } = selectionChanged
+    ? makeItemPreview(state.version, item, result.entries, state.count, 'default', previewDefaults)
+    : existing;
+  if (selectionChanged) {
+    visualOptionsKey = optionsKey;
+    setSelectOptions(visualSelect, options, choice.id);
+    byId('item-preview-state-field').hidden = options.length < 2;
   }
-  container.replaceChildren(icon);
+
+  const override = context.components['minecraft:enchantment_glint_override'];
+  glintSelect.value = override === undefined ? '' : (override === true || override === 1) ? 'true' : 'false';
+  glintSelect.disabled = !item || item === 'minecraft:air';
+
+  const key = JSON.stringify(context);
+  if (key === visualRequestKey) return;
+  visualRequestKey = key;
+  const ticket = ++visualTicket;
+  const visualIsEmpty = !item || item === 'minecraft:air';
+  const knownModel = catalog.itemById.has(context.modelId) || Boolean(context.variantIcon);
+  const customVisual = context.modelId !== item || Object.keys(context.components).some(id =>
+    [
+      'trim', 'dyed_color', 'potion_contents', 'firework_explosion', 'base_color', 'banner_patterns',
+      'profile', 'pot_decorations', 'block_state', 'charged_projectiles', 'bundle_contents', 'custom_model_data'
+    ].includes(id.replace(/^minecraft:/, ''))
+  );
+  const useLive = !visualIsEmpty && (choice.id !== 'default' || customVisual || context.glint
+    || context.damage > 0 || context.count > 1 && context.count < 100);
+  const removedModel = context.removed.includes('minecraft:item_model');
+  const requiresCustomPack = !visualIsEmpty && !context.modelId.startsWith('minecraft:');
+
+  fallbackHost.hidden = false;
+  liveHost.hidden = true;
+  byId('item-preview-durability').hidden = !(context.damage > 0 && context.maxDamage > 0);
+  if (context.maxDamage > 0) {
+    const fraction = Math.min(1, Math.max(0, 1 - context.damage / context.maxDamage));
+    byId('item-preview-durability').style.setProperty('--durability-width', Math.round(fraction * 13) / 13 * 100 + '%');
+    byId('item-preview-durability').style.setProperty('--durability-color', 'hsl(' + 120 * fraction + 'deg 100% 50%)');
+  }
+  visualStatus.textContent = '';
+  if (visualIsEmpty || removedModel || requiresCustomPack) {
+    fallbackPreview.hide();
+    livePreview.hide();
+    byId('item-preview-durability').hidden = true;
+    if (removedModel) visualStatus.textContent = '物品模型组件已移除。';
+    else if (requiresCustomPack) visualStatus.textContent = '这个模型需要安装相应的模组或资源包。';
+    return;
+  }
+
+  const fallbackTask = fallbackPreview.render({
+    ...context,
+    knownModel,
+    modelId: knownModel ? context.modelId : item
+  });
+  // Prefer the original 2D sprite for a resolved flat state or layered trim/dye.
+  // Some WebGL item model renderers omit the atlas palette or special overlay.
+  const iconPlan = fallbackLayers({ ...context, modelId: knownModel ? context.modelId : item, knownModel });
+  const preferIcon = context.displayContext === 'gui'
+    && Boolean(context.variantIcon || iconPlan?.reveal.length || iconPlan?.base[0]?.tint);
+  if (!useLive || preferIcon) livePreview.hide();
+  const liveTask = !useLive ? Promise.resolve(false)
+    : preferIcon ? fallbackTask.then(visible => visible ? false : livePreview.render(context))
+    : livePreview.render(context);
+  void Promise.all([fallbackTask, liveTask]).then(([iconVisible, liveVisible]) => {
+    if (ticket !== visualTicket) return;
+    if (liveVisible) {
+      liveHost.hidden = false;
+      fallbackHost.hidden = true;
+      byId('item-preview-durability').hidden = true;
+      return;
+    }
+    if (choice.id !== 'default' && !context.variantIcon && !context.components['minecraft:charged_projectiles']?.length && iconVisible) {
+      visualStatus.textContent = '当前浏览器未能绘制此状态，已显示原版物品图标。';
+    } else if (!iconVisible) {
+      visualStatus.textContent = '暂时无法加载这个物品的原版材质。';
+    }
+  }).catch(() => {
+    if (ticket === visualTicket) visualStatus.textContent = '暂时无法加载这个物品的原版材质。';
+  });
 }
+
+liveHost.addEventListener('vanilla-preview-unavailable', () => {
+  liveHost.hidden = true;
+  fallbackHost.hidden = false;
+});
+visualSelect.addEventListener('change', renderPreview);
+glintSelect.addEventListener('change', () => {
+  const id = 'minecraft:enchantment_glint_override';
+  const value = glintSelect.value;
+  const index = state.raw.findIndex(entry => fullId(entry.id?.replace(/^!/, '')) === id);
+  if (index !== -1) state.raw.splice(index, 1);
+  if (value) state.raw.push({ id, value, remove: false });
+  renderRaw();
+  update();
+});
 
 function renderPreview() {
   const item = fullId(state.item);

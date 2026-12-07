@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101922">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Minecraft Java 26.2 / 26.3 装备指令生成器，可视化编辑附魔、属性、名称、渐变 Lore 和 SNBT。">
   <title>装备指令生成器 · MC 指令工坊</title>
   <link rel="stylesheet" href="./styles.css">
@@ -160,10 +160,30 @@
         <section class="panel preview-panel" aria-labelledby="preview-title">
           <header class="panel-heading"><h2 id="preview-title">物品预览</h2><span id="preview-edition" class="muted-meta"></span></header>
           <div class="preview-stage">
-            <div class="item-illustration" aria-hidden="true" id="item-illustration"></div>
+            <div class="item-illustration" id="item-illustration">
+              <div class="item-preview-layer" id="item-preview-fallback"></div>
+              <div class="item-preview-layer" id="item-preview-live" hidden></div>
+              <span id="item-preview-durability" class="item-preview-durability" aria-hidden="true" hidden></span>
+            </div>
             <div class="item-tooltip" id="item-tooltip"></div>
           </div>
           <div class="preview-foot"><code id="preview-item-id"></code><span id="preview-count"></span></div>
+          <div class="preview-controls">
+            <label class="field" id="item-preview-state-field" hidden>
+              预览状态
+              <select id="item-preview-state" aria-describedby="item-preview-state-note"></select>
+              <span id="item-preview-state-note" class="field-note">只改变外观预览。</span>
+            </label>
+            <label class="field">
+              附魔光效
+              <select id="item-preview-glint">
+                <option value="">跟随物品与附魔</option>
+                <option value="true">强制开启</option>
+                <option value="false">强制关闭</option>
+              </select>
+            </label>
+          </div>
+          <p id="item-preview-status" role="status" aria-live="polite" class="preview-status"></p>
         </section>
 
         <section class="panel output-panel" aria-labelledby="output-title">

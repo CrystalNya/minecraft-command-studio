@@ -10,3 +10,4 @@ logs/
 *.class
 *.jar
 crash-reports/
+__pycache__/
