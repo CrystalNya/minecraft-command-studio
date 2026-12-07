@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+.tmp/
+.DS_Store
+Thumbs.db
+*.local
+.env
+.env.*
+logs/
+*.class
+*.jar
+crash-reports/

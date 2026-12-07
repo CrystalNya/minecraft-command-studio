@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101922">
+  <meta name="description" content="Minecraft Java 26.2 / 26.3 装备指令生成器，可视化编辑附魔、属性、名称、渐变 Lore 和 SNBT。">
+  <title>装备指令生成器 · MC 指令工坊</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="MC 指令工坊首页">
+        <span class="brand-mark" aria-hidden="true">/</span>
+        <span>MC 指令工坊</span>
+      </a>
+      <button type="button" id="guide-button" class="quiet-button">使用帮助</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="edition">MINECRAFT JAVA EDITION</p>
+        <h1 id="page-title">装备指令生成器</h1>
+        <p class="intro-copy">选物品、加附魔、设计名称和备注，实时生成可复制的 <code>/give</code> 指令。</p>
+      </div>
+      <div class="version-panel">
+        <label for="version">游戏版本</label>
+        <select id="version" data-path="version"></select>
+      </div>
+    </section>
+
+    <details id="guide" class="guide">
+      <summary>第一次使用？按这三步操作</summary>
+      <ol>
+        <li>先选与你的游戏或服务器相同的版本，然后搜索物品。在服务器控制台使用玩家名作为接收者。</li>
+        <li>选择附魔、属性和纹饰。想要彩色备注时，展开「名称与 Lore」，每行都能设置颜色和渐变。</li>
+        <li>复制生成的指令到游戏。较长的指令可以交给命令方块，或下载为 <code>.mcfunction</code> 放进数据包。</li>
+      </ol>
+    </details>
+
+    <div class="preset-bar" aria-label="装备预设">
+      <span class="preset-label">快速预设</span>
+      <div class="presets" id="presets">
+        <button type="button" data-preset="sword">锋利 X 下界合金剑</button>
+        <button type="button" data-preset="pickaxe">效率 X 下界合金镐</button>
+        <button type="button" data-preset="chestplate">幽静钻石纹饰胸甲</button>
+        <button type="button" data-preset="mace">风爆 III 重锤</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <div class="editor">
+        <nav class="section-nav" aria-label="编辑区域">
+          <a href="#base">物品</a><a href="#enchant">附魔</a><a href="#attributes">属性</a><a href="#text">名称与 Lore</a><a href="#advanced">高级组件</a><a class="mobile-result-link" href="#results">查看指令</a>
+        </nav>
+
+        <section class="panel editor-panel" id="base" aria-labelledby="base-title">
+          <header class="panel-heading">
+            <div><h2 id="base-title">基础物品</h2><p>按中文名或资源 ID 搜索，也可输入模组物品的 ID。</p></div>
+            <button type="button" class="quiet-button" id="reset-button">重置</button>
+          </header>
+          <div class="base-fields">
+            <div class="field field-item">
+              <label for="item">物品</label>
+              <div class="joint">
+                <input id="item" data-path="item" type="text" list="item-list" placeholder="搜索中文名或物品 ID" autocomplete="off" spellcheck="false">
+                <button type="button" id="browse-items" class="button secondary">物品目录</button>
+              </div>
+              <span id="item-label" class="field-note"></span>
+            </div>
+            <label class="field" for="target">接收者
+              <input id="target" data-path="target" type="text" list="target-list" placeholder="@s" spellcheck="false">
+              <span class="field-note">在聊天栏给自己用 @s。</span>
+            </label>
+            <label class="field" for="count">数量
+              <input id="count" data-path="count" type="number" step="1" min="1" inputmode="numeric">
+            </label>
+          </div>
+          <div class="base-options">
+            <label class="switch"><input type="checkbox" data-path="unbreakable"><span>无法破坏</span></label>
+            <label class="field" for="rarity">稀有度
+              <select id="rarity" data-path="rarity">
+                <option value="">默认</option><option value="common">普通</option><option value="uncommon">罕见</option><option value="rare">稀有</option><option value="epic">史诗</option>
+              </select>
+            </label>
+            <label class="field" for="trim-pattern">盔甲纹饰
+              <select id="trim-pattern" data-special="trim-pattern"></select>
+            </label>
+            <label class="field" for="trim-material">纹饰材质
+              <select id="trim-material" data-special="trim-material"></select>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel editor-panel" id="enchant" aria-labelledby="enchant-title">
+          <header class="panel-heading">
+            <div><h2 id="enchant-title">附魔</h2><p>同一件物品能添加多种附魔。Java 指令支持 1–255 级。</p></div>
+            <div class="inline-actions"><button type="button" class="button secondary" id="browse-enchantments">附魔目录</button><button type="button" class="button secondary" data-add="enchantments">添加附魔</button></div>
+          </header>
+          <div class="collection" id="enchantments"></div>
+        </section>
+
+        <details class="panel editor-panel collapsible" id="attributes">
+          <summary><span><strong>属性</strong><span class="summary-note">改变攻击伤害、攻速、护甲、移速等数值</span></span></summary>
+          <div class="details-body">
+            <p class="helper">固定加减用于「增加 10 点」这类效果。基于原值倍率用于「增加 20%」这类效果，填入 0.2。</p>
+            <div id="attribute-list" class="collection"></div>
+            <div class="inline-actions"><button type="button" class="button secondary" id="browse-attributes">属性目录</button><button type="button" class="button secondary" data-add="attributes">添加属性</button></div>
+          </div>
+        </details>
+
+        <details class="panel editor-panel collapsible" id="text">
+          <summary><span><strong>名称与 Lore</strong><span class="summary-note">自定义物品标题与逐行备注，支持多色渐变</span></span></summary>
+          <div class="details-body">
+            <div id="name-editor"></div>
+            <div class="subheading"><div><h3>Lore 备注</h3><p>每行都有独立的格式和调色设置。</p></div><button type="button" class="button secondary" data-add="lore">添加备注行</button></div>
+            <div id="lore-list" class="collection"></div>
+          </div>
+        </details>
+
+        <details class="panel editor-panel collapsible" id="advanced">
+          <summary><span><strong>高级组件与 NBT</strong><span class="summary-note">设置耐久、隐藏提示或编辑任意原版、模组组件</span></span></summary>
+          <div class="details-body advanced">
+            <div class="four-grid">
+              <label class="field">当前损伤<input type="number" min="0" step="1" data-path="damage" placeholder="默认"></label>
+              <label class="field">最大耐久<input type="number" min="1" step="1" data-path="maxDamage" placeholder="默认"></label>
+              <label class="field">最大堆叠<input type="number" min="1" step="1" data-path="maxStackSize" placeholder="默认"></label>
+              <label class="field">铁砧惩罚<input type="number" min="0" step="1" data-path="repairCost" placeholder="默认"></label>
+            </div>
+            <label class="field">自定义模型资源 ID
+              <input type="text" data-path="customModel" placeholder="命名空间:模型名" spellcheck="false">
+              <span class="field-note">配合资源包使用，写入 item_model。</span>
+            </label>
+            <label class="switch"><input type="checkbox" data-path="hideTooltip"><span>隐藏全部物品提示</span></label>
+            <div class="field">
+              <label for="hidden-components">单独隐藏组件</label>
+              <div class="joint"><input id="hidden-components" type="text" list="component-list" placeholder="搜索组件 ID" spellcheck="false"><button class="button secondary" id="add-hidden-component" type="button">隐藏此项</button></div>
+              <div id="hidden-list" class="chips"></div>
+            </div>
+            <div class="field">
+              <div class="subheading"><label for="custom-data">自定义数据</label><button class="button secondary" type="button" data-tree="customData">树形编辑</button></div>
+              <textarea id="custom-data" class="mono" data-path="customData" placeholder='{key:"value"}' rows="3" spellcheck="false"></textarea>
+              <span class="field-note">在 custom_data 中保存任意嵌套标签、列表和数值。</span>
+            </div>
+            <div class="subheading"><div><h3>任意组件</h3><p>从组件目录选一个示例，或直接编辑值。移除模式会生成 <code>!组件ID</code>。</p></div></div>
+            <div class="inline-actions">
+              <button type="button" class="button secondary" id="browse-components">组件目录</button>
+              <button type="button" class="button secondary" data-add="raw">添加任意组件</button>
+            </div>
+            <div id="raw-list" class="collection"></div>
+          </div>
+        </details>
+      </div>
+
+      <aside class="results" id="results" aria-label="生成结果">
+        <section class="panel preview-panel" aria-labelledby="preview-title">
+          <header class="panel-heading"><h2 id="preview-title">物品预览</h2><span id="preview-edition" class="muted-meta"></span></header>
+          <div class="preview-stage">
+            <div class="item-illustration" aria-hidden="true" id="item-illustration"></div>
+            <div class="item-tooltip" id="item-tooltip"></div>
+          </div>
+          <div class="preview-foot"><code id="preview-item-id"></code><span id="preview-count"></span></div>
+        </section>
+
+        <section class="panel output-panel" aria-labelledby="output-title">
+          <header class="panel-heading"><h2 id="output-title">生成指令</h2><span class="muted-meta" id="entry-count"></span></header>
+          <div class="command-wrap">
+            <div class="command-head"><span>MINECRAFT</span><span id="command-length"></span></div>
+            <pre id="command-output" tabindex="0" aria-label="生成的 Minecraft 指令" role="region"></pre>
+          </div>
+          <div class="issues" id="issues" role="status" aria-live="polite"></div>
+          <div class="output-actions">
+            <button type="button" id="copy-button" class="button primary">复制指令</button>
+            <button type="button" id="download-button" class="button secondary">下载 .mcfunction</button>
+          </div>
+          <p id="action-status" class="action-status" role="status" aria-live="polite"></p>
+        </section>
+      </aside>
+    </div>
+
+    <datalist id="item-list"></datalist><datalist id="enchantment-options"></datalist><datalist id="attribute-options"></datalist><datalist id="component-list"></datalist>
+    <datalist id="target-list">
+      <option value="@s" label="自己"></option><option value="@p" label="最近的玩家"></option><option value="@a" label="所有玩家"></option><option value="@r" label="随机玩家"></option>
+    </datalist>
+    <datalist id="font-list">
+      <option value="minecraft:default" label="默认字体"></option><option value="minecraft:uniform" label="Unicode 字体"></option><option value="minecraft:alt" label="附魔台字母"></option><option value="minecraft:illageralt" label="灾厄村民字母"></option>
+    </datalist>
+  </main>
+
+  <footer class="shell site-footer">指令在本机浏览器生成。编辑内容自动保存在当前浏览器。</footer>
+
+  <dialog id="catalog-dialog" aria-labelledby="catalog-title">
+    <div class="dialog-content">
+      <header class="dialog-heading"><h2 id="catalog-title"></h2><form method="dialog"><button class="quiet-button" aria-label="关闭目录">关闭</button></form></header>
+      <label class="field" for="catalog-search">搜索名称或资源 ID<input type="search" id="catalog-search" placeholder="例如 击退 或 minecraft:knockback" autocomplete="off"></label>
+      <p id="catalog-count" class="helper" role="status" aria-live="polite"></p>
+      <div class="catalog-results" id="catalog-results"></div>
+      <button type="button" class="button secondary" id="catalog-more" hidden>显示更多</button>
+    </div>
+  </dialog>
+
+  <dialog id="tree-dialog" aria-labelledby="tree-title">
+    <div class="dialog-content">
+      <header class="dialog-heading"><h2 id="tree-title">SNBT 树形编辑</h2><form method="dialog"><button class="quiet-button" aria-label="关闭树形编辑器">关闭</button></form></header>
+      <p class="helper">用「复合标签」添加带名称的字段，用「列表」存放同类值。原始 SNBT 可以保留你已有的语法片段。</p>
+      <div class="tree-editor" id="tree-editor"></div>
+      <label class="field">序列化结果<textarea class="mono" id="tree-preview" rows="3" readonly spellcheck="false"></textarea></label>
+      <p class="action-status" id="tree-error" role="status" aria-live="polite"></p>
+      <div class="dialog-actions"><button type="button" class="button primary" id="apply-tree">应用到组件</button></div>
+    </div>
+  </dialog>
+
+  <noscript><p class="shell">请启用 JavaScript 以使用指令生成器。</p></noscript>
+</body>
+</html>
