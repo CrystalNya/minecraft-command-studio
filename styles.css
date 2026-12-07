@@ -178,6 +178,10 @@ dialog::backdrop { background: #172d2a70; backdrop-filter: blur(4px); }
 .dialog-actions { display: flex; justify-content: flex-end; }
 .catalog-results { display: grid; gap: .35rem; }
 .catalog-item { display: grid; text-align: start; width: 100%; gap: .2rem; padding: .6rem .7rem; color: var(--ink); border: 1px solid var(--stroke-soft); border-radius: 7px; background: var(--surface-raised); }
+.catalog-item-with-thumbnail { grid-template-columns: 2.5rem minmax(0, 1fr); align-items: center; gap: .65rem; min-height: 3.25rem; padding-block: .36rem; }
+.catalog-thumbnail { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--stroke-soft); border-radius: 6px; background: var(--surface); }
+.catalog-thumbnail img { display: block; width: 2rem; height: 2rem; object-fit: contain; image-rendering: pixelated; }
+.catalog-item-text { min-width: 0; }
 .catalog-item:hover, .catalog-item[aria-current=true] { border-color: var(--hover-stroke); background: var(--tint); }
 .catalog-item strong { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .55rem; font-size: .95rem; }
 .catalog-item code { font-size: .8125rem; color: var(--teal); overflow-wrap: anywhere; }

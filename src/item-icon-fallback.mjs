@@ -25,6 +25,12 @@ function cdnSprite(version, name, namespace = 'minecraft') {
   return CDN + '/' + version + '/items/' + namespace + '/' + name + '.webp';
 }
 
+export function vanillaInventoryIcon(version, id) {
+  const path = vanillaPath(id);
+  if (path && path !== 'air' && itemNames.get(version)?.has(path)) return cdnSprite(version, path);
+  return '';
+}
+
 function component(components, name) {
   const id = 'minecraft:' + name;
   return components?.get?.(id) ?? components?.get?.(name) ?? components?.[id] ?? components?.[name];
@@ -94,7 +100,7 @@ export function fallbackLayers(context) {
   if (item === 'air' || model === 'air') return { base: [], reveal: [], glint: '', silhouette: '' };
 
   const variant = vanillaPath(context.variantIcon) || inferredVariant(model, context.components);
-  const baseUrl = cdnSprite(version, model);
+  const baseUrl = vanillaInventoryIcon(version, model);
   const variantSources = variant && variant !== 'item/' + model ? variantUrls(version, variant) : [];
   const trim = armorTrim(version, model, component(context.components, 'trim'));
   const dye = component(context.components, 'dyed_color');

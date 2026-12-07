@@ -1,5 +1,5 @@
 import { createVanillaRenderer } from './src/item-renderer.mjs';
-import { createItemIconFallback, fallbackLayers } from './src/item-icon-fallback.mjs';
+import { createItemIconFallback, fallbackLayers, vanillaInventoryIcon } from './src/item-icon-fallback.mjs?v=catalog-icons-1';
 import { makeItemPreview } from './src/item-visual-state.mjs';
 import previewDefaults from './src/vanilla-preview-defaults.mjs';
 import { initialState, emptyText, generateCommand, serializeSnbt, parseSnbtTree } from './src/command.mjs';
@@ -718,6 +718,19 @@ function applyPreset(key) {
   infoStatus('已应用「' + preset.name + '」。');
 }
 
+function catalogThumbnail(id) {
+  const slot = element('span', { className: 'catalog-thumbnail' });
+  slot.setAttribute('aria-hidden', 'true');
+  const src = vanillaInventoryIcon(state.version, id);
+  if (src) {
+    const icon = element('img', { alt: '', width: 32, height: 32, loading: 'lazy', decoding: 'async', draggable: false });
+    icon.addEventListener('error', () => icon.remove(), { once: true });
+    icon.src = src;
+    slot.append(icon);
+  }
+  return slot;
+}
+
 function renderCatalog() {
   const query = byId('catalog-search').value.trim().toLowerCase();
   const source = catalog[dialogType];
@@ -750,7 +763,12 @@ function renderCatalog() {
       button.disabled = true;
     }
     if (dialogPick?.selected === entry.id) button.setAttribute('aria-current', 'true');
-    button.append(...content);
+    if (dialogType === 'items') {
+      button.classList.add('catalog-item-with-thumbnail');
+      button.append(catalogThumbnail(entry.id), element('span', { className: 'catalog-item-text' }, content));
+    } else {
+      button.append(...content);
+    }
     return button;
   });
   byId('catalog-results').replaceChildren(...rows);
