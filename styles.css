@@ -96,6 +96,8 @@ textarea { resize: vertical; min-height: 74px; line-height: 1.5; }
 .button.primary { background: var(--teal); border-color: var(--teal); color: #ffffff; }
 .button.primary:hover:not(:disabled) { background: var(--teal-strong); border-color: var(--teal-strong); }
 .button.secondary { color: var(--teal-strong); }
+.button.danger { background: var(--error); border-color: var(--error); color: white; }
+.button.danger:hover:not(:disabled) { background: #782436; border-color: #782436; }
 .quiet-button { color: var(--muted); background: transparent; border-color: transparent; }
 .icon-button { min-width: 36px; padding-inline: .5rem; color: var(--muted); }
 .icon-button.remove:hover { color: var(--error); border-color: #c68c96; }
@@ -176,6 +178,8 @@ dialog::backdrop { background: #172d2a70; backdrop-filter: blur(4px); }
 .dialog-content { padding: 1rem; display: grid; gap: .74rem; }
 .dialog-heading { align-items: center; }
 .dialog-actions { display: flex; justify-content: flex-end; }
+#reset-dialog { width: min(420px, calc(100vw - 2rem)); }
+.reset-actions { gap: .55rem; }
 .catalog-results { display: grid; gap: .35rem; }
 .catalog-item { display: grid; text-align: start; width: 100%; gap: .2rem; padding: .6rem .7rem; color: var(--ink); border: 1px solid var(--stroke-soft); border-radius: 7px; background: var(--surface-raised); }
 .catalog-item-with-thumbnail { grid-template-columns: 2.5rem minmax(0, 1fr); align-items: center; gap: .65rem; min-height: 3.25rem; padding-block: .36rem; }

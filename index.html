@@ -7,8 +7,8 @@
   <meta name="description" content="Minecraft Java 26.2 / 26.3 装备指令生成器，可视化编辑附魔、属性、名称、渐变 Lore 和 SNBT。">
   <title>装备指令生成器 · MC 指令工坊</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-anthropic.png">
-  <link rel="stylesheet" href="./styles.css?v=catalog-icons-1">
-  <script type="module" src="./app.mjs?v=catalog-icons-1"></script>
+  <link rel="stylesheet" href="./styles.css?v=reset-dialog-1">
+  <script type="module" src="./app.mjs?v=reset-dialog-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -62,7 +62,7 @@
         <section class="panel editor-panel" id="base" aria-labelledby="base-title">
           <header class="panel-heading">
             <div><h2 id="base-title">基础物品</h2><p>按中文名或资源 ID 搜索，也可输入模组物品的 ID。</p></div>
-            <button type="button" class="quiet-button" id="reset-button">重置</button>
+            <button type="button" class="quiet-button" data-reset-editor aria-haspopup="dialog" aria-controls="reset-dialog">重置</button>
           </header>
           <div class="base-fields">
             <div class="field field-item">
@@ -201,6 +201,7 @@
           <div class="output-actions">
             <button type="button" id="copy-button" class="button primary">复制指令</button>
             <button type="button" id="download-button" class="button secondary">下载 .mcfunction</button>
+            <button type="button" class="button" data-reset-editor aria-haspopup="dialog" aria-controls="reset-dialog">重置</button>
           </div>
           <p id="action-status" class="action-status" role="status" aria-live="polite"></p>
         </section>
@@ -210,6 +211,17 @@
   </main>
 
   <footer class="shell site-footer">指令在本机浏览器生成。编辑内容自动保存在当前浏览器。</footer>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+    <form method="dialog" class="dialog-content" id="reset-form">
+      <h2 id="reset-title">重置当前编辑？</h2>
+      <p class="helper" id="reset-description">当前物品、附魔、属性、名称、备注和高级组件都会恢复默认。所选游戏版本会保留。</p>
+      <div class="dialog-actions reset-actions">
+        <button type="submit" class="button" value="cancel" autofocus>取消</button>
+        <button type="submit" class="button danger" value="reset">确认重置</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="catalog-dialog" aria-labelledby="catalog-title">
     <div class="dialog-content">

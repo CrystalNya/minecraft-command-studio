@@ -1060,9 +1060,16 @@ byId('hidden-components').addEventListener('keydown', (event) => {
 });
 byId('copy-button').addEventListener('click', copyCommand);
 byId('download-button').addEventListener('click', downloadCommand);
-byId('reset-button').addEventListener('click', () => {
-  if (!confirm('重置当前指令的全部编辑内容？')) return;
+const resetDialog = byId('reset-dialog');
+document.querySelectorAll('[data-reset-editor]').forEach((button) => {
+  button.addEventListener('click', () => resetDialog.showModal());
+});
+byId('reset-form').addEventListener('submit', (event) => {
+  if (event.submitter?.value !== 'reset') return;
+  visualSelect.value = 'default';
+  byId('hidden-components').value = '';
   replaceState({ ...initialState(), version: state.version });
+  saveState();
   infoStatus('已重置编辑内容。');
 });
 byId('guide-button').addEventListener('click', () => {
