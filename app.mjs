@@ -56,6 +56,7 @@ let catalog;
 let dialogType;
 let dialogCount;
 let dialogRestore;
+let dialogPick;
 let tree;
 let treePath;
 let treeRestore;
@@ -128,11 +129,34 @@ function choose(values, value, path) {
   return select;
 }
 
-function inputFor(value, path, properties = {}, list) {
+function inputFor(value, path, properties = {}) {
   const input = element('input', { type: 'text', value: displayValue(value), ...properties });
   input.dataset.path = path;
-  if (list) input.setAttribute('list', list);
   return input;
+}
+
+function pickForInput(input, type, title) {
+  openCatalog(type, {
+    title,
+    selected: type === 'targets' ? input.value : fullId(input.value),
+    apply: (entry) => {
+      input.value = entry.id;
+      handleInput({ target: input, type: 'input' });
+      input.focus();
+    }
+  });
+}
+
+function catalogField(title, input, type) {
+  input.id = 'pick-' + input.dataset.path.replaceAll('.', '-');
+  input.autocomplete = 'off';
+  const button = mkButton('选择', () => pickForInput(input, type, '选择' + title), 'button secondary', '选择' + title);
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-controls', 'catalog-dialog');
+  return element('div', { className: 'field' }, [
+    element('label', { htmlFor: input.id, textContent: title }),
+    element('div', { className: 'joint' }, [input, button])
+  ]);
 }
 
 function displayValue(value) {
@@ -174,6 +198,7 @@ function refreshCatalogs() {
   const version = state.version;
   catalog = {
     items: itemsFor(version),
+    targets: [option('@s', '自己'), option('@p', '最近的玩家'), option('@a', '所有玩家'), option('@r', '随机玩家')],
     enchantments: enchantmentsFor(version),
     attributes: attributesFor(version),
     components: componentsFor(version),
@@ -184,10 +209,6 @@ function refreshCatalogs() {
   catalog.enchantmentById = catalogMap(catalog.enchantments);
   catalog.attributeById = catalogMap(catalog.attributes);
   catalog.componentById = catalogMap(catalog.components);
-  populateDatalist('item-list', catalog.items);
-  populateDatalist('enchantment-options', catalog.enchantments);
-  populateDatalist('attribute-options', catalog.attributes);
-  populateDatalist('component-list', catalog.components);
   setSelectOptions(byId('trim-pattern'), [option('', '无纹饰'), ...catalog.patterns], state.trim?.pattern);
   setSelectOptions(byId('trim-material'), [option('', '请选择材质'), ...catalog.materials], state.trim?.material);
 }
@@ -195,10 +216,6 @@ function refreshCatalogs() {
 function setSelectOptions(select, entries, value) {
   select.replaceChildren(...entries.map((entry) => new Option(entry.label, entry.id)));
   select.value = value || '';
-}
-
-function populateDatalist(id, entries) {
-  byId(id).replaceChildren(...entries.map((entry) => new Option(entry.label, entry.id)));
 }
 
 function fullId(value) {
@@ -230,11 +247,11 @@ function renderEnchantments() {
   const list = byId('enchantments');
   const rows = state.enchantments.map((entry, index) => {
     const prefix = 'enchantments.' + index + '.';
-    const name = inputFor(entry.id, prefix + 'id', { spellcheck: false, placeholder: '搜索附魔或输入 ID' }, 'enchantment-options');
+    const name = inputFor(entry.id, prefix + 'id', { spellcheck: false, placeholder: '输入附魔 ID' });
     const level = inputFor(entry.level, prefix + 'level', { type: 'number', min: 1, max: 255, step: 1 });
     const note = element('span', { className: 'inline-note', id: 'enchant-note-' + index });
     return element('div', { className: 'row enchant-row' }, [
-      field('附魔', name), field('等级', level), removeButton('enchantments', index, '移除此附魔'), note
+      catalogField('附魔', name, 'enchantments'), field('等级', level), removeButton('enchantments', index, '移除此附魔'), note
     ]);
   });
   list.replaceChildren(...(rows.length ? rows : [emptyMessage('暂无附魔。点「添加附魔」选择第一项。')]));
@@ -257,13 +274,13 @@ function renderAttributes() {
   const list = byId('attribute-list');
   const rows = state.attributes.map((entry, index) => {
     const prefix = 'attributes.' + index + '.';
-    const attribute = inputFor(entry.attribute, prefix + 'attribute', { spellcheck: false, placeholder: '搜索属性或输入 ID' }, 'attribute-options');
+    const attribute = inputFor(entry.attribute, prefix + 'attribute', { spellcheck: false, placeholder: '输入属性 ID' });
     const amount = inputFor(entry.amount, prefix + 'amount', { type: 'number', step: 'any', placeholder: '例如 10 或 -0.2' });
     const id = inputFor(entry.id, prefix + 'id', { spellcheck: false, placeholder: '留空自动生成' });
     const note = element('span', { className: 'inline-note', id: 'attr-note-' + index });
     return element('div', { className: 'row attribute-row' }, [
       element('div', { className: 'row-top' }, [element('strong', { textContent: '属性修改器 ' + (index + 1) }), removeButton('attributes', index, '移除此属性')]),
-      field('属性类型', attribute), field('数值', amount),
+      catalogField('属性类型', attribute, 'attributes'), field('数值', amount),
       field('运算', choose(operations, entry.operation, prefix + 'operation')),
       field('生效槽位', choose(slots, entry.slot, prefix + 'slot')),
       field('修改器资源 ID', id), note
@@ -314,7 +331,7 @@ function textEditor(path, heading, index) {
     down.disabled = index === state.lore.length - 1;
     actions.push(up, down, removeButton('lore', index, '移除第 ' + (index + 1) + ' 行备注'));
   }
-  const font = inputFor(data.font, path + '.font', { placeholder: '默认字体，或输入资源包字体 ID', spellcheck: false }, 'font-list');
+  const font = inputFor(data.font, path + '.font', { placeholder: '默认字体，或输入资源包字体 ID', spellcheck: false });
   const rows = [
     element('div', { className: 'row-top' }, [element('strong', { textContent: heading }), element('div', { className: 'move-buttons' }, actions)]),
     field(index === undefined ? '名称文本' : '备注文本', content),
@@ -376,7 +393,7 @@ function renderTextEditors() {
 function renderRaw() {
   const rows = state.raw.map((entry, index) => {
     const path = 'raw.' + index;
-    const id = inputFor(entry.id, path + '.id', { spellcheck: false, placeholder: '例如 minecraft:glider' }, 'component-list');
+    const id = inputFor(entry.id, path + '.id', { spellcheck: false, placeholder: '例如 minecraft:glider' });
     const txt = textareaFor(path + '.value', '{key:"value"}');
     txt.className = 'mono';
     const treeButton = mkButton('树形编辑', () => openTree(path + '.value'));
@@ -388,7 +405,7 @@ function renderRaw() {
         element('strong', { textContent: '组件 ' + (index + 1) }),
         removeButton('raw', index, '移除此组件行')
       ]),
-      field('组件资源 ID', id),
+      catalogField('组件资源 ID', id, 'components'),
       switchFor('从物品移除此组件', path + '.remove', entry.remove),
       element('div', { className: 'raw-value' }, [field('组件值 · SNBT', txt), note, treeButton])
     ]);
@@ -710,7 +727,8 @@ function renderCatalog() {
   ) : source;
   byId('catalog-count').textContent = matches.length
     ? '共 ' + matches.length + ' 项，显示前 ' + Math.min(dialogCount, matches.length) + ' 项。'
-    : '没有找到对应结果。可以关闭目录并手动输入资源 ID。';
+    : dialogType === 'targets' ? '没有找到对应目标。可以关闭目录并直接输入玩家名。'
+      : '没有找到对应结果。可以关闭目录并手动输入资源 ID。';
   const rows = matches.slice(0, dialogCount).map((entry) => {
     const content = [
       element('strong', {}, [
@@ -731,6 +749,7 @@ function renderCatalog() {
       content.push(element('span', { className: 'helper', textContent: '游戏内部组件，不能通过 /give 写入。' }));
       button.disabled = true;
     }
+    if (dialogPick?.selected === entry.id) button.setAttribute('aria-current', 'true');
     button.append(...content);
     return button;
   });
@@ -738,17 +757,21 @@ function renderCatalog() {
   byId('catalog-more').hidden = matches.length <= dialogCount;
 }
 
-function openCatalog(type) {
+function openCatalog(type, pick = null) {
   dialogType = type;
+  dialogPick = pick;
   dialogCount = 36;
   dialogRestore = document.activeElement;
   const labels = {
     items: ['物品目录', '例如 重锤 或 minecraft:mace'],
+    targets: ['选择接收者', '例如 最近的玩家 或 @p'],
     enchantments: ['附魔目录 · 选择以添加', '例如 锋利 或 minecraft:sharpness'],
     attributes: ['属性目录 · 选择以添加', '例如 攻击速度 或 minecraft:attack_speed'],
     components: ['组件目录 · 选择以插入', '例如 无法破坏 或 minecraft:unbreakable']
   };
-  [byId('catalog-title').textContent, byId('catalog-search').placeholder] = labels[type];
+  const [title, placeholder] = labels[type];
+  byId('catalog-title').textContent = pick?.title || title;
+  byId('catalog-search').placeholder = placeholder;
   byId('catalog-search').value = '';
   renderCatalog();
   catalogDialog.showModal();
@@ -757,6 +780,10 @@ function openCatalog(type) {
 
 function applyCatalogEntry(entry) {
   catalogDialog.close();
+  if (dialogPick) {
+    dialogPick.apply(entry);
+    return;
+  }
   if (dialogType === 'items') {
     state.item = entry.id;
     syncBaseInputs();
@@ -980,10 +1007,27 @@ document.querySelectorAll('[data-preset]').forEach((button) => button.addEventLi
 document.querySelectorAll('[data-tree]').forEach((button) => button.addEventListener('click', () => openTree(button.dataset.tree)));
 
 byId('browse-items').addEventListener('click', () => openCatalog('items'));
+byId('browse-targets').addEventListener('click', () => pickForInput(byId('target'), 'targets', '选择接收者'));
+byId('browse-hidden-components').addEventListener('click', () => openCatalog('components', {
+  title: '选择要隐藏的组件',
+  apply: (entry) => {
+    byId('hidden-components').value = entry.id;
+    addHidden();
+    byId('hidden-components').focus();
+  }
+}));
 byId('browse-enchantments').addEventListener('click', () => openCatalog('enchantments'));
 byId('browse-attributes').addEventListener('click', () => openCatalog('attributes'));
 byId('browse-components').addEventListener('click', () => openCatalog('components'));
 byId('catalog-search').addEventListener('input', () => { dialogCount = 36; renderCatalog(); });
+byId('catalog-search').addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowDown' && event.key !== 'Enter') return;
+  const choices = byId('catalog-results').querySelectorAll('button:not(:disabled)');
+  if (!choices.length || (event.key === 'Enter' && choices.length !== 1)) return;
+  event.preventDefault();
+  if (event.key === 'Enter') choices[0].click();
+  else choices[0].focus();
+});
 byId('catalog-more').addEventListener('click', () => { dialogCount += 36; renderCatalog(); });
 catalogDialog.addEventListener('close', () => {
   if (!document.activeElement || document.activeElement === document.body) dialogRestore?.focus();

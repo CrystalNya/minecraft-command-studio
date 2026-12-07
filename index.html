@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Minecraft Java 26.2 / 26.3 装备指令生成器，可视化编辑附魔、属性、名称、渐变 Lore 和 SNBT。">
   <title>装备指令生成器 · MC 指令工坊</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.mjs"></script>
+  <link rel="stylesheet" href="./styles.css?v=field-picker-1">
+  <script type="module" src="./app.mjs?v=field-picker-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -67,15 +67,19 @@
             <div class="field field-item">
               <label for="item">物品</label>
               <div class="joint">
-                <input id="item" data-path="item" type="text" list="item-list" placeholder="搜索中文名或物品 ID" autocomplete="off" spellcheck="false">
-                <button type="button" id="browse-items" class="button secondary">物品目录</button>
+                <input id="item" data-path="item" type="text" placeholder="例如 minecraft:mace" autocomplete="off" spellcheck="false">
+                <button type="button" id="browse-items" class="button secondary" aria-haspopup="dialog" aria-controls="catalog-dialog">物品目录</button>
               </div>
               <span id="item-label" class="field-note"></span>
             </div>
-            <label class="field" for="target">接收者
-              <input id="target" data-path="target" type="text" list="target-list" placeholder="@s" spellcheck="false">
+            <div class="field">
+              <label for="target">接收者</label>
+              <div class="joint">
+                <input id="target" data-path="target" type="text" placeholder="@s 或玩家名" autocomplete="off" spellcheck="false">
+                <button type="button" id="browse-targets" class="button secondary" aria-label="选择接收者" aria-haspopup="dialog" aria-controls="catalog-dialog">选择</button>
+              </div>
               <span class="field-note">在聊天栏给自己用 @s。</span>
-            </label>
+            </div>
             <label class="field" for="count">数量
               <input id="count" data-path="count" type="number" step="1" min="1" inputmode="numeric">
             </label>
@@ -138,7 +142,7 @@
             <label class="switch"><input type="checkbox" data-path="hideTooltip"><span>隐藏全部物品提示</span></label>
             <div class="field">
               <label for="hidden-components">单独隐藏组件</label>
-              <div class="joint"><input id="hidden-components" type="text" list="component-list" placeholder="搜索组件 ID" spellcheck="false"><button class="button secondary" id="add-hidden-component" type="button">隐藏此项</button></div>
+              <div class="joint"><input id="hidden-components" type="text" placeholder="输入组件 ID" autocomplete="off" spellcheck="false"><button class="button secondary" id="browse-hidden-components" type="button" aria-label="选择要隐藏的组件" aria-haspopup="dialog" aria-controls="catalog-dialog">选择</button><button class="button secondary" id="add-hidden-component" type="button">隐藏此项</button></div>
               <div id="hidden-list" class="chips"></div>
             </div>
             <div class="field">
@@ -202,13 +206,6 @@
       </aside>
     </div>
 
-    <datalist id="item-list"></datalist><datalist id="enchantment-options"></datalist><datalist id="attribute-options"></datalist><datalist id="component-list"></datalist>
-    <datalist id="target-list">
-      <option value="@s" label="自己"></option><option value="@p" label="最近的玩家"></option><option value="@a" label="所有玩家"></option><option value="@r" label="随机玩家"></option>
-    </datalist>
-    <datalist id="font-list">
-      <option value="minecraft:default" label="默认字体"></option><option value="minecraft:uniform" label="Unicode 字体"></option><option value="minecraft:alt" label="附魔台字母"></option><option value="minecraft:illageralt" label="灾厄村民字母"></option>
-    </datalist>
   </main>
 
   <footer class="shell site-footer">指令在本机浏览器生成。编辑内容自动保存在当前浏览器。</footer>

@@ -178,7 +178,7 @@ dialog::backdrop { background: #172d2a70; backdrop-filter: blur(4px); }
 .dialog-actions { display: flex; justify-content: flex-end; }
 .catalog-results { display: grid; gap: .35rem; }
 .catalog-item { display: grid; text-align: start; width: 100%; gap: .2rem; padding: .6rem .7rem; color: var(--ink); border: 1px solid var(--stroke-soft); border-radius: 7px; background: var(--surface-raised); }
-.catalog-item:hover { border-color: var(--hover-stroke); background: var(--tint); }
+.catalog-item:hover, .catalog-item[aria-current=true] { border-color: var(--hover-stroke); background: var(--tint); }
 .catalog-item strong { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .55rem; font-size: .95rem; }
 .catalog-item code { font-size: .8125rem; color: var(--teal); overflow-wrap: anywhere; }
 .catalog-item .helper { font-size: .8125rem; }
